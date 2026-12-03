@@ -1,0 +1,43 @@
+# Packages for the Kaggle run (Python 3.10, 3.11, 3.12 or 3.13).
+#
+# The install order matters. kaggle/run_all.ipynb runs these four steps:
+#
+# 1. PyTorch 2.9.1 with CUDA 12.6 wheels (the paper plan pins the 2.9 pair;
+#    the CUDA 12.6 build still supports the Kaggle P100 and T4 GPUs). The
+#    cu126 index has wheels for Python 3.10 to 3.13. If the image has
+#    torchvision, also pin its matching release 0.24.1. Without it, pip
+#    reports "torchvision 0.26.0+cu130 requires torch==2.11.0" on the
+#    Kaggle Python 3.13 image (seen on 2026-11-27):
+#      pip install torch==2.9.1 torchaudio==2.9.1 torchvision==0.24.1 --index-url https://download.pytorch.org/whl/cu126
+# 2. Resemblyzer needs webrtcvad, which has no wheel. Install the wheel fork
+#    first (it has wheels for Python 3.10 to 3.14):
+#      pip install webrtcvad-wheels==2.0.14.post1
+# 3. Install Resemblyzer without its dependencies (they are in step 4):
+#      pip install --no-deps Resemblyzer==0.1.4
+# 4. Install the rest:
+#      pip install -r requirements.txt
+#
+# Kaggle images already contain numpy, scipy, pandas and most of the packages
+# below. The lower bounds only make sure that the API is new enough. The
+# lines with a python_version marker set higher bounds on Python 3.13: these
+# are the first releases with Python 3.13 wheels (librosa 0.11 is the first
+# release that declares the standard-aifc and standard-sunau packages, which
+# replace modules that Python 3.13 removed). On Python 3.10 to 3.12 the old
+# bounds stay.
+
+spectralcluster==0.2.24     # B2, B4 and P1 (Wang et al.; Apache-2.0)
+speechbrain==1.1.2          # ECAPA-TDNN embeddings (needs torch >= 2.7.1)
+librosa>=0.10,<0.12; python_version < "3.13"    # Resemblyzer mel spectrograms
+librosa>=0.11,<0.12; python_version >= "3.13"
+soundfile>=0.12.1           # audio decoding
+scikit-learn>=1.2; python_version < "3.13"      # AgglomerativeClustering(metric=...)
+scikit-learn>=1.5.2; python_version >= "3.13"
+scipy>=1.9; python_version < "3.13"
+scipy>=1.14.1; python_version >= "3.13"
+numpy>=1.23; python_version < "3.13"
+numpy>=2.1; python_version >= "3.13"
+pyarrow>=14; python_version < "3.13"            # Hugging Face parquet shards
+pyarrow>=18; python_version >= "3.13"
+huggingface_hub>=0.23
+intervaltree==3.1.0         # dscore
+tabulate>=0.8.9             # dscore

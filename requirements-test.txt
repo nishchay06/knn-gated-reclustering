@@ -1,0 +1,11 @@
+# Local unit tests only (no torch, no audio):
+#   python3 -m pip install --user -r requirements-test.txt
+#   python3 -m pytest -q tests
+numpy>=1.23
+scipy>=1.9
+scikit-learn>=1.2
+spectralcluster==0.2.24     # optional: the B2/B4/P1-multistage tests are skipped without it
+pytest>=7
+matplotlib>=3.5          # the figures of tools/analyze_results.py and tools/paper_tables.py
+intervaltree==3.1.0      # dscore (the tests with DSCORE_DIR)
+tabulate>=0.8.9          # dscore (the tests with DSCORE_DIR)
