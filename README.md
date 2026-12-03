@@ -107,6 +107,9 @@ The results of the paper come from these sessions, in this sequence:
    computes the embeddings with the 0.4 s hop, the dev selections and the
    test results of B1 to B4, P1 and P3. Continue it until the log shows
    "0 not started" for every stage.
+   The hop-1 results of the paper come from two versions of this run: the
+   main run, and a second run of P3 with a wider gate grid. They were
+   merged with `tools/merge_results.py` (`docs/framing.md`, section 7).
 2. S2 (CPU): attach the output of step 1. Use the settings of the repository
    notebook (`RUN_V3 = True`). This session makes the derived embedding sets
    with the 1.6 s and 3.2 s hops. It runs P4 and P5 on the hop-1 sets, and
@@ -196,6 +199,12 @@ python3 tools/overlap_floor.py \
     "VoxConverse test=refs/voxconverse/test" \
     "AMI test=refs/ami/only_words/rttms/test"
 ```
+
+## Decision rules
+
+`docs/framing.md` holds the decision rules of the experiments, and
+`docs/v3-plan.md` holds the plan of the v3 experiments. The rules were
+written before the test runs that they govern.
 
 ## Run the tests
 
