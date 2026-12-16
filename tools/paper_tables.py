@@ -16,7 +16,8 @@ hand. The script writes:
 - table1_v5.tex, table2_v5.tex, fig_tradeoff_v5.pdf, v5_numbers.md: the same
   table with a shorter note, the paired differences of the main settings, the
   figure with all three main settings, and the counts and ranges that the
-  text of draft v5 quotes.
+  text of draft v5 quotes;
+- fig_tradeoff_v5.png: the v5 figure as a 200 dpi image (for the README).
 """
 import argparse
 import csv
@@ -203,7 +204,8 @@ def cost_and_offline(res, stats, results_dir):
     return "\n".join(out)
 
 
-def figure(res, stats, path, sets=MAIN, size=(3.5, 3.6), rect_bottom=0.25, label_y=0.235):
+def figure(res, stats, path, sets=MAIN, size=(3.5, 3.6), rect_bottom=0.25, label_y=0.235,
+           dpi=None):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -252,7 +254,7 @@ def figure(res, stats, path, sets=MAIN, size=(3.5, 3.6), rect_bottom=0.25, label
     fig.tight_layout(rect=(0, rect_bottom, 1, 1), h_pad=0.6, w_pad=0.6)
     fig.text(0.5, label_y, "Clustering CPU time per embedding (ms, log scale)", ha="center",
              fontsize=8)
-    fig.savefig(path)
+    fig.savefig(path, dpi=dpi)
     plt.close(fig)
 
 
@@ -405,8 +407,9 @@ def main(argv=None):
         f.write(table2_tex(res, stats, a.results))
     with open(os.path.join(a.out, "v5_numbers.md"), "w") as f:
         f.write(v5_numbers(res, stats, a.results))
-    figure(res, stats, os.path.join(a.out, "fig_tradeoff_v5.pdf"), sets=STATS_SETS,
-           size=(3.5, 4.9), rect_bottom=0.19, label_y=0.178)
+    for name, dpi in (("fig_tradeoff_v5.pdf", None), ("fig_tradeoff_v5.png", 200)):
+        figure(res, stats, os.path.join(a.out, name), sets=STATS_SETS,
+               size=(3.5, 4.9), rect_bottom=0.19, label_y=0.178, dpi=dpi)
     print(f"wrote table1_v3.tex, key_stats.md, fig_tradeoff_v3.pdf and the v5 files to {a.out}")
 
 

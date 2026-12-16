@@ -1,164 +1,108 @@
 # When to Re-cluster: kNN-Gated Re-clustering for Streaming Speaker Diarization
 
+[![Tests](https://github.com/nishchay06/knn-gated-reclustering/actions/workflows/tests.yml/badge.svg)](https://github.com/nishchay06/knn-gated-reclustering/actions/workflows/tests.yml)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
+![Python 3.10 to 3.13](https://img.shields.io/badge/python-3.10%20to%203.13-blue.svg)
+
 This repository contains the code and the final results of the paper "When to
 Re-cluster: kNN-Gated Re-clustering for Streaming Speaker Diarization".
 
-## What the code does
+A streaming speaker diarization system must give a speaker label to each new
+speaker embedding. It can re-cluster all recent embeddings at every step, but
+each re-cluster costs much CPU time. The kNN gate gives most new embeddings a
+label with a cheap vote over the recent labelled embeddings. It starts the
+expensive clusterer only when the vote is not confident.
 
-The code measures speaker clustering for streaming speaker diarization. A
-streaming system must give a speaker label to each new speaker embedding. It
-can also re-cluster all recent embeddings, but a re-cluster costs much CPU
-time. The proposed gate gives most new embeddings a label with a
-k-nearest-neighbour (kNN) vote over recent labelled embeddings. It starts the
-expensive clusterer only when the vote is not confident. The code compares
-the gated methods with online centroid clustering, multi-stage clustering,
-fixed re-cluster schedules and agglomerative clustering (AHC) at every step.
-It uses three pretrained speaker embeddings (Resemblyzer, SpeechBrain
-ECAPA-TDNN and WeSpeaker ResNet34) and two public datasets (VoxConverse and
-AMI). It reports the diarization error rate (DER) and the clustering CPU time
-of each method. The voice activity detection is "oracle": the speech regions
-come from the reference files, so the comparison isolates the clustering step.
+## Result
 
-## Repository layout
+- In the 12 test settings (3 embeddings, 2 hops, VoxConverse and AMI),
+  kNN-gated AHC **outperforms AHC at every step in 8 settings and matches it
+  in the other 4**. It does not lose in any setting.
+- It re-clusters on only **5 to 17%** of the embeddings. Its clustering CPU
+  time per embedding is **6 to 22 times lower**.
 
-| Path | Content |
-|---|---|
-| `src/diar/` | The Python package: data, embeddings, clusterers, the kNN gate, scoring and reports. |
-| `kaggle/run_all.ipynb` | The Kaggle notebook. `tools/build_notebook.py` generates it from `src/diar/`. |
-| `tools/build_notebook.py` | Builds the notebook. |
-| `tools/merge_results.py` | Merges the results of two runs. |
-| `tools/analyze_results.py` | Makes the tables, the paired statistics, the figures and a rule-based verdict. |
-| `tools/paper_tables.py` | Makes the tables, the figure and the numbers of the paper. |
-| `tools/overlap_floor.py` | Calculates the overlapped speech and the DER floor of a one-label system from reference RTTM files. |
-| `tools/make_synthetic_results.py`, `tools/synthetic_deflicker_audit.py` | Synthetic data for the tests. |
-| `tests/` | The unit tests. |
-| `kaggle/runs/v3-merged/results/` | The final results of the paper (`results.json`, `per_file.csv`). |
-| `kaggle/runs/v3-merged/analysis/` | The output of `tools/analyze_results.py` for these results. |
-| `kaggle/runs/quick-v5/results/`, `kaggle/runs/quick-v1/bad-rttms/` | Small outputs of two QUICK runs. The tests use them. They are not results. |
+"Outperforms": the 95% confidence interval of the per-file paired difference
+in DER is below 0. "Matches": its upper bound is at most +0.5 DER points.
 
-The repository contains no audio, no model weights and no reference files.
-The notebook downloads them (see `THIRD_PARTY_NOTICES.md`).
+<p align="center">
+  <img src="docs/fig_tradeoff.png" width="480"
+       alt="Causal DER against clustering CPU time per embedding for six settings. kNN-gated AHC (star) has the DER of AHC at every step (diamond) or lower, at much less CPU time.">
+</p>
 
-## Methods
+The figure shows the causal DER against the clustering CPU time per embedding
+(log scale) in the three main settings. Lower and to the left is better. The
+star (kNN-gated AHC) is at or below the DER of the green diamond (AHC at
+every step), with much less CPU time.
 
-| ID | Method in the paper | Code |
-|---|---|---|
-| B1 | Offline AHC (cosine distance, average linkage) | `diar/cluster.py` |
-| B3 | Online centroid | `diar/cluster.py` |
-| B4 | Multi-stage (MS) clustering of Wang et al. 2022 | `diar/cluster.py`, `spectralcluster` |
-| B5 | AHC at every step on the most recent 600 embeddings | `diar/knn_gated.py` |
-| P1 | kNN-gated MS | `diar/knn_gated.py` |
-| P3 | Ablation: P1 without the vote | `diar/knn_gated.py` |
-| P4 | kNN-gated AHC (the proposed method) | `diar/knn_gated.py` |
-| P5 | Fixed schedule (MS): one full step on every n-th embedding | `diar/knn_gated.py` |
-| P6 | Fixed timers (60 s, 120 s and 300 s of speech) | `diar/knn_gated.py` |
+The main settings (Table 1 of the paper):
 
-The code also has B2 (offline spectral clustering) and P2. The paper does not
-use them.
+| Setting | Online centroid | AHC at every step | kNN-gated AHC | Offline AHC | CPU, AHC at every step | CPU, kNN-gated AHC | Re-cluster rate |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| WeSpeaker 1.6 s, VoxConverse | 5.16 | 5.60 | 5.42 | 5.53 | 17.1 ms | 2.07 ms | 14% |
+| WeSpeaker 1.6 s, AMI | 18.17 | 14.24 | 13.68† | 14.36 | 32.4 ms | 1.48 ms | 5% |
+| ECAPA 3.2 s, VoxConverse | 6.62 | 6.80 | 6.72 | 6.66 | 5.26 ms | 0.75 ms | 15% |
+| ECAPA 3.2 s, AMI | 16.43 | 15.10 | 14.34† | 15.18 | 15.6 ms | 1.07 ms | 7% |
+| Resemblyzer 1.6 s, VoxConverse | 13.95 | 11.87 | 10.79† | 10.58 | 18.0 ms | 2.44 ms | 15% |
+| Resemblyzer 1.6 s, AMI | 31.91 | 28.49 | 27.93 | 26.36 | 33.5 ms | 5.60 ms | 17% |
 
-## Run on Kaggle
+The DER columns give the causal DER in % (the labels as first emitted),
+pooled over the test files, with a collar of 0.25 s, overlapped speech scored
+and oracle voice activity detection. CPU is the clustering CPU time per
+embedding on one thread, without the embedding extraction. Online centroid
+clustering costs only 0.05 to 0.06 ms per embedding. Offline AHC sees the
+whole recording: it is a reference, not a streaming system. †: outperforms
+AHC at every step. All settings were selected on the dev sets.
+`tools/paper_tables.py` makes the table and the figure from the results in
+this repository.
 
-The complete run uses the Kaggle notebook `kaggle/run_all.ipynb`. The GPU is
-necessary only for the embedding step. The clustering uses the CPU.
+## How the gate works
 
-You need a Kaggle account with a verified phone number. Kaggle requires the
-phone number for GPU and internet access.
+For each new embedding x<sub>t</sub>:
 
-### Hugging Face token (optional)
+1. Find the k = 10 most similar items (cosine similarity) among the 600 most
+   recent labelled embeddings (the memory).
+2. Each neighbour votes for its label with the weight max(similarity, 0).
+   Let y be the winning label and c its share of the vote (the confidence).
+   Let s be the mean similarity between x<sub>t</sub> and the memory items
+   with label y.
+3. If c ≥ τ and s ≥ 1 − t, emit y. This step is cheap: no re-clustering.
+4. If not, run one full step of the clusterer. In kNN-gated AHC, this is
+   average-linkage AHC with the distance threshold t on the 600 most recent
+   embeddings. The full step can correct earlier labels in the memory. The
+   labels that were already emitted do not change.
 
-Without a token, the downloads from Hugging Face are unauthenticated, and the
-rate limits are low. To use a token:
+The first k steps always re-cluster. t is the dev-selected threshold of
+offline AHC, and the vote threshold τ is selected on dev. The gate does not
+depend on the clusterer: kNN-gated MS puts the same gate in front of the
+multi-stage clusterer of Wang et al. 2022. `src/diar/knn_gated.py` has the
+full description.
 
-1. Create a Hugging Face access token of the type **Read**.
-2. In the Kaggle notebook editor, select **Add-ons** > **Secrets**.
-3. Add a secret with the label `HF_TOKEN`. Paste the token as the value.
-4. Select the check box of the `HF_TOKEN` secret.
-5. Start the version from the editor (**Save Version** > **Save & Run All
-   (Commit)**).
+## Use the gate on your own embeddings
 
-The Kaggle API (`kaggle kernels push`) cannot attach a secret. Cell 5 prints
-whether the downloads are authenticated. It never prints the token. Do not
-write the token into the notebook, a dataset or a log.
+The gate with the AHC back end needs only numpy, scipy and scikit-learn. Run
+from the repository root with `PYTHONPATH=src`:
 
-### Pipeline check (QUICK mode)
+```python
+import numpy as np
+from diar.knn_gated import run_knn_gated
 
-1. In Kaggle, select **Create** > **New Notebook**.
-2. Select **File** > **Import Notebook**. Upload `kaggle/run_all.ipynb`.
-3. In the notebook settings, set **Accelerator** to **GPU T4 x2** (or **GPU
-   P100**). Set **Internet** to **On**.
-4. In cell 1, set `QUICK = True`.
-5. Select **Run All**.
+X = X / np.linalg.norm(X, axis=1, keepdims=True)  # (n, d) embeddings, in arrival order
+t = 0.5                                           # the AHC distance threshold (cosine)
+res = run_knn_gated(X, backend="ahc", ahc_threshold=t, history=600,
+                    k=10, threshold=0.8, min_similarity=1 - t, window=600)
 
-The QUICK run takes about 15 minutes. It uses 3 files of each split and the
-first 5 minutes of each file. Its numbers are not results.
-
-### Full runs
-
-The full experiment needs more time than one Kaggle session (12 hours). Every
-step caches its output in `diar-cache/`. To continue a run, attach the output
-of the last version as an input (**Add Input** > **Your Work**). Then start a
-new version. Cell 4 finds the cache under `/kaggle/input`, and the notebook
-does not do cached work again.
-
-The results of the paper come from these sessions, in this sequence:
-
-1. Hop-1 run (GPU, Resemblyzer and ECAPA): set `RUN_V3 = False`,
-   `ENABLE_P3 = True` and `EMBEDDINGS = ["resemblyzer", "ecapa"]`. This run
-   computes the embeddings with the 0.4 s hop, the dev selections and the
-   test results of B1 to B4, P1 and P3. Continue it until the log shows
-   "0 not started" for every stage.
-   The hop-1 results of the paper come from two versions of this run: the
-   main run, and a second run of P3 with a wider gate grid. They were
-   merged with `tools/merge_results.py` (`docs/framing.md`, section 7).
-2. S2 (CPU): attach the output of step 1. Use the settings of the repository
-   notebook (`RUN_V3 = True`). This session makes the derived embedding sets
-   with the 1.6 s and 3.2 s hops. It runs P4 and P5 on the hop-1 sets, and
-   B1, B3, B4, P1, P3, P4, P5 and B5 on the derived sets.
-3. S1 (GPU): attach the output of S2. Use the S1 settings of the table
-   below. This session computes only the WeSpeaker embeddings.
-4. S3 (CPU): attach the output of S1. Use the S3 settings of the table
-   below. This session runs the full flow for WeSpeaker and P6 for every
-   set.
-
-| Setting in cell 1 | S2 | S1 (GPU) | S3 (CPU) |
-|---|---|---|---|
-| `EMBEDDINGS` | `["resemblyzer", "ecapa"]` | `["resemblyzer", "ecapa", "wespeaker"]` | `["resemblyzer", "ecapa", "wespeaker"]` |
-| `NEW_EMBEDDINGS` | `[]` | `["wespeaker"]` | `[]` |
-| `EMBED_ONLY` | `False` | `True` | `False` |
-| `V3_FULL_SETS` | `[]` | `[]` | `["wespeaker"]` |
-| `ENABLE_P6` | `False` | `False` | `True` |
-| `RUN_V3`, `HOP_FACTORS`, `ENABLE_P3` | `True`, `(4, 8)`, `True` | the same | the same |
-
-For a CPU session, set **Accelerator** to **None**. For each session, check
-that the log shows "preflight OK", "0 not started" for every stage, no
-"SELECTION FAILED" line and no "EXTRAS INCOMPLETE" block. If the time budget
-stops a session before the end, continue it in a new version with the same
-settings.
-
-When a version is complete, download `results.zip` from its **Output**. It
-contains the `results/` directory.
-
-### Merge the results
-
-Merge the hop-1 results (step 1) with the results of the last v3 session
-(S3). The S3 results also contain the S2 results.
-
-```bash
-python3 tools/merge_results.py HOP1_RUN/results S3_RUN/results \
-    --out kaggle/runs/v3-merged/results \
-    --methods P4 P5 P6 \
-    --embeddings resemblyzer_h4 ecapa_h4 resemblyzer_h8 ecapa_h8 \
-    wespeaker wespeaker_h4 wespeaker_h8
-python3 tools/analyze_results.py kaggle/runs/v3-merged/results \
-    --out kaggle/runs/v3-merged/analysis
+res.causal        # the label of each embedding when it arrived
+res.final         # the labels at the end of the stream
+res.n_reclusters  # the number of full AHC steps
+res.step_cpu_ms   # the CPU time of each step
 ```
 
-Replace `HOP1_RUN` and `S3_RUN` with the directories of the two runs.
+Select `t` and `threshold` (τ) on your dev data.
 
 ## Rebuild the tables of the paper
 
 The repository contains the merged results of the paper. You do not need a
-Kaggle run to rebuild the tables and the figure.
+GPU, a download or a Kaggle run to rebuild the tables and the figure.
 
 1. Install numpy, scipy and matplotlib:
 
@@ -180,6 +124,7 @@ The script writes these files into `generated/`:
 | `table1_v5.tex` | Table 1: the causal DER, the re-cluster rate and the CPU time per embedding of the main settings. |
 | `table2_v5.tex` | Table 2: the paired differences of the main settings. |
 | `fig_tradeoff_v5.pdf` | The figure: causal DER against CPU time per embedding. |
+| `fig_tradeoff_v5.png` | The same figure as an image (`docs/fig_tradeoff.png` in this README). |
 | `v5_numbers.md`, `key_stats.md`, `cost_stats.md` | The counts, ranges and paired statistics that the text quotes. |
 
 The script also writes `table1_v3.tex` and `fig_tradeoff_v3.pdf` (an earlier
@@ -187,18 +132,70 @@ form of Table 1 and the figure). The script takes no number from the text: the
 dev-selected configurations come from `stats.json`.
 
 To make `kaggle/runs/v3-merged/analysis/` again from the results, run
-`tools/analyze_results.py` (see "Merge the results"). It uses 10,000
+`tools/analyze_results.py` (see "Merge the results" in
+[`docs/REPRODUCE.md`](docs/REPRODUCE.md#merge-the-results)). It uses 10,000
 bootstrap resamples with the seed 0.
 
-The overlapped speech and the DER floor of the paper come from the official
-reference RTTM files. The notebook downloads them into `diar-cache/refs/`.
-Then run:
+## What the experiment measures
 
-```bash
-python3 tools/overlap_floor.py \
-    "VoxConverse test=refs/voxconverse/test" \
-    "AMI test=refs/ami/only_words/rttms/test"
-```
+The code measures speaker clustering for streaming speaker diarization. It
+compares the gated methods with online centroid clustering, multi-stage
+clustering, fixed re-cluster schedules and agglomerative clustering (AHC) at
+every step. It uses three pretrained speaker embeddings (Resemblyzer,
+SpeechBrain ECAPA-TDNN and WeSpeaker ResNet34) and two public datasets
+(VoxConverse and AMI). It reports the diarization error rate (DER) and the
+clustering CPU time of each method. The voice activity detection is "oracle":
+the speech regions come from the reference files, so the comparison isolates
+the clustering step.
+
+## Methods
+
+| ID | Method in the paper | Code |
+|---|---|---|
+| B1 | Offline AHC (cosine distance, average linkage) | `diar/cluster.py` |
+| B3 | Online centroid | `diar/cluster.py` |
+| B4 | Multi-stage (MS) clustering of Wang et al. 2022 | `diar/cluster.py`, `spectralcluster` |
+| B5 | AHC at every step on the most recent 600 embeddings | `diar/knn_gated.py` |
+| P1 | kNN-gated MS | `diar/knn_gated.py` |
+| P3 | Ablation: P1 without the vote | `diar/knn_gated.py` |
+| P4 | kNN-gated AHC (the proposed method) | `diar/knn_gated.py` |
+| P5 | Fixed schedule (MS): one full step on every n-th embedding | `diar/knn_gated.py` |
+| P6 | Fixed timers (60 s, 120 s and 300 s of speech) | `diar/knn_gated.py` |
+
+The code also has B2 (offline spectral clustering) and P2. The paper does not
+use them.
+
+## Repository layout
+
+| Path | Content |
+|---|---|
+| `src/diar/` | The Python package: data, embeddings, clusterers, the kNN gate, scoring and reports. |
+| `kaggle/run_all.ipynb` | The Kaggle notebook. `tools/build_notebook.py` generates it from `src/diar/`. |
+| `tools/build_notebook.py` | Builds the notebook. |
+| `tools/merge_results.py` | Merges the results of two runs. |
+| `tools/analyze_results.py` | Makes the tables, the paired statistics, the figures and a rule-based verdict. |
+| `tools/paper_tables.py` | Makes the tables, the figure and the numbers of the paper. |
+| `tools/overlap_floor.py` | Calculates the overlapped speech and the DER floor of a one-label system from reference RTTM files. |
+| `tools/make_synthetic_results.py`, `tools/synthetic_deflicker_audit.py` | Synthetic data for the tests. |
+| `tests/` | The unit tests. |
+| `kaggle/runs/v3-merged/results/` | The final results of the paper (`results.json`, `per_file.csv`). |
+| `kaggle/runs/v3-merged/analysis/` | The output of `tools/analyze_results.py` for these results. |
+| `kaggle/runs/quick-v5/results/`, `kaggle/runs/quick-v1/bad-rttms/` | Small outputs of two QUICK runs. The tests use them. They are not results. |
+| `docs/REPRODUCE.md` | How to run the full experiment on Kaggle. |
+| `docs/framing.md`, `docs/v3-plan.md` | The decision rules and the plan of the experiments. |
+| `docs/fig_tradeoff.png` | The figure of this README. |
+
+The repository contains no audio, no model weights and no reference files.
+The notebook downloads them (see `THIRD_PARTY_NOTICES.md`).
+
+## Reproduce the full experiment
+
+The complete run uses the Kaggle notebook `kaggle/run_all.ipynb`. The GPU is
+necessary only for the embedding step. The clustering uses the CPU. A QUICK
+run checks the pipeline in about 15 minutes. The full experiment needs
+several Kaggle sessions, and each session continues from the cache of the
+last one. [`docs/REPRODUCE.md`](docs/REPRODUCE.md) gives the steps, the
+settings of each session and the commands that merge the results.
 
 ## Decision rules
 
@@ -209,7 +206,8 @@ written before the test runs that they govern.
 ## Run the tests
 
 The tests use synthetic embeddings and the small QUICK outputs in
-`kaggle/runs/`. They need no audio, no GPU and no PyTorch.
+`kaggle/runs/`. They need no audio, no GPU and no PyTorch. GitHub Actions runs
+them on Python 3.10 and 3.13 for each push.
 
 ```bash
 python3 -m venv .venv
@@ -224,6 +222,7 @@ Some tests need more tools. Without them, pytest skips these tests:
   Then set `DSCORE_DIR` to the clone. `requirements-test.txt` contains the
   packages that dscore needs (`intervaltree` and `tabulate`).
 - `perl` for the dscore scorer.
+- PyTorch for the two WeSpeaker model tests.
 
 ## Change the code
 
@@ -248,6 +247,9 @@ of date.
 ```
 
 arXiv: TBD
+
+`CITATION.cff` has the same information. GitHub shows it as "Cite this
+repository".
 
 ## Licence
 

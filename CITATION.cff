@@ -1,0 +1,42 @@
+cff-version: 1.2.0
+message: "If you use this code or these results, please cite the paper."
+type: software
+title: "When to Re-cluster: kNN-Gated Re-clustering for Streaming Speaker Diarization (code and results)"
+abstract: >-
+  The code and the final results of the paper "When to Re-cluster: kNN-Gated
+  Re-clustering for Streaming Speaker Diarization". A kNN vote over the recent
+  labelled speaker embeddings gives most new embeddings a label, and the
+  expensive clusterer runs only when the vote is not confident.
+authors:
+  - family-names: Mago
+    given-names: Nishchay
+  - family-names: Goyal
+    given-names: Ramansh
+  - family-names: Dhaka
+    given-names: Siddharth
+  - family-names: Maheshkar
+    given-names: Vikas
+repository-code: "https://github.com/nishchay06/knn-gated-reclustering"
+license: MIT
+version: 1.0.0
+date-released: 2026-12-17
+keywords:
+  - speaker diarization
+  - streaming
+  - clustering
+  - k-nearest neighbours
+  - VoxConverse
+  - AMI
+preferred-citation:
+  type: article
+  title: "When to Re-cluster: kNN-Gated Re-clustering for Streaming Speaker Diarization"
+  status: submitted
+  authors:
+    - family-names: Mago
+      given-names: Nishchay
+    - family-names: Goyal
+      given-names: Ramansh
+    - family-names: Dhaka
+      given-names: Siddharth
+    - family-names: Maheshkar
+      given-names: Vikas

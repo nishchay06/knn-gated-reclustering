@@ -44,6 +44,7 @@ def test_v5_paired_table_and_numbers(tmp_path):
     t1 = (tmp_path / "table1_v5.tex").read_text()
     assert "lowest pooled DER" not in t1 and "MS: multi-stage." in t1
     assert (tmp_path / "fig_tradeoff_v5.pdf").stat().st_size > 0
+    assert (tmp_path / "fig_tradeoff_v5.png").stat().st_size > 0
 
 
 def test_outcome_words():
